@@ -2,6 +2,9 @@ import { useEffect, useState } from "react";
 import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { save } from "@tauri-apps/plugin-dialog";
 import Sheet from "./Sheet";
+import { AiConnection } from "../lib/aiSettings";
+import {useWorld,updateWorld,worldDefaults} from "../lib/world";
+import WorldSettings from "./WorldSettings";
 import { Preferences, defaults } from "../lib/preferences";
 import { command, desktop, setting } from "../lib/workspace";
 export default function PreferencesPanel({
@@ -19,6 +22,7 @@ export default function PreferencesPanel({
   notifications: boolean;
   setNotifications: (v: boolean) => void;
 }) {
+  const world=useWorld();
   const [rpc, setRpc] = useState(() => setting("neatify-discord", false));
   const [rpcStatus, setRpcStatus] = useState(() =>
     setting("neatify-discord", false) ? "Connecting…" : "Off",
@@ -74,8 +78,10 @@ export default function PreferencesPanel({
       onClose={onClose}
     >
       <div className="preferences-grid">
-        <section>
-          <h3>Appearance</h3>
+        <details className="preference-section"><summary>Your personal corner</summary><WorldSettings/></details>
+        <details className="preference-section"><summary>AI & Pip</summary><AiConnection /></details>
+        <details className="preference-section">
+          <summary>Appearance</summary>
           <p className="section-intro">
             Choose how Neatify should feel while you make room.
           </p>
@@ -104,9 +110,9 @@ export default function PreferencesPanel({
               <option value="olive">Olive</option>
             </select>
           </label>
-        </section>
-        <section>
-          <h3>Behavior</h3>
+        </details>
+        <details className="preference-section">
+          <summary>Behavior</summary>
           <p className="section-intro">
             Small helpers that keep your tidying routine comfortable.
           </p>
@@ -151,8 +157,8 @@ export default function PreferencesPanel({
           <label className="check-row">
             <input
               type="checkbox"
-              checked={value.sound}
-              onChange={(e) => patch({ sound: e.target.checked })}
+              checked={!world.muted}
+              onChange={(e) => updateWorld({muted:!e.target.checked})}
             />
             Sound effects
           </label>
@@ -169,9 +175,9 @@ export default function PreferencesPanel({
             stay unchanged across two 10-second checks. Existing files still use
             Preview tidy.
           </p>
-        </section>
-        <section>
-          <h3>Organization rules</h3>
+        </details>
+        <details className="preference-section">
+          <summary>Organization rules</summary>
           <p className="section-intro">
             Tell Neatify what belongs together and what should stay untouched.
           </p>
@@ -210,9 +216,9 @@ export default function PreferencesPanel({
             />
             Skip files whose destination name exists
           </label>
-        </section>
-        <section>
-          <h3>Privacy & history</h3>
+        </details>
+        <details className="preference-section">
+          <summary>Privacy & history</summary>
           <p className="section-intro">
             Your files stay local. You decide what Neatify remembers and shares.
           </p>
@@ -306,13 +312,14 @@ export default function PreferencesPanel({
                 setRpcStatus("Off");
                 localStorage.setItem("neatify-discord", "false");
                 update(defaults);
+                updateWorld(worldDefaults);
                 setNotifications(true);
               })
             }
           >
             Reset preferences
           </button>
-        </section>
+        </details>
       </div>
       {error && (
         <p className="error-message" role="alert">

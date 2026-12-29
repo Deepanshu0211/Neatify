@@ -1,0 +1,1 @@
+{"identifier":"focus","description":"Local focus mini window controls","windows":["focus"],"permissions":["core:default","core:window:allow-close","core:window:allow-start-dragging"]}

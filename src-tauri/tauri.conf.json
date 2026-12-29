@@ -15,21 +15,22 @@
         "title": "Neatify",
         "width": 1366,
         "height": 860,
-        "minWidth": 1366,
-        "minHeight": 860,
-        "maxWidth": 1366,
-        "maxHeight": 860,
+        "minWidth": 900,
+        "minHeight": 600,
         "center": true,
-        "resizable": false,
+        "resizable": true,
         "fullscreen": false,
         "decorations": false,
-        "devtools": false,
-        "minWidth": 900,
-        "minHeight": 600
+        "devtools": false
       }
     ],
     "security": {
-      "capabilities": ["default", "http-access", "updater"]
+      "capabilities": [
+        "default",
+        "http-access",
+        "updater",
+        "focus"
+      ]
     }
   },
   "bundle": {

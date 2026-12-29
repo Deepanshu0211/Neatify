@@ -8,7 +8,9 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "tauri": "tauri",
-    "server": "node server.js"
+    "server": "node server.js",
+    "test": "node --test tests/product.test.cjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@fontsource/silkscreen": "^5.3.0",

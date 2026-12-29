@@ -83,7 +83,7 @@ export default function Scheduler({
         <div>
           <div className="eyebrow">AUTOMATION</div>
           <h1>Scheduled tidies</h1>
-          <p>Your folders, on a regular rhythm.</p>
+         
         </div>
         <button className="primary" onClick={create}>
           <Plus size={17} /> New schedule
@@ -106,13 +106,11 @@ export default function Scheduler({
           <h2>No routines just yet.</h2>
           <p>
             Give your Downloads folder a fresh start every morning.
-            <br />
-            Or pick a rhythm that feels like you.
           </p>
           <button className="primary" onClick={create}>
             <Plus size={17} /> Create your first schedule
           </button>
-          <small>You choose the folder. We keep it in order.</small>
+         
         </div>
       ) : (
         <div className="schedule-list">

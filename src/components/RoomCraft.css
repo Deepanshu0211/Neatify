@@ -1,0 +1,21 @@
+/* Fill the window's usable area without entering native fullscreen. */
+.app-window .window-drag-region{height:20px;right:180px;z-index:20}
+.app-window .living-room .room-pip{top:auto;bottom:8%}
+.app-window .living-room .pip-pet img{animation:none}
+.app-window .living-room{min-height:0;display:grid;grid-template-rows:70px minmax(0,1fr) 66px;padding:0 16px;overflow:hidden}
+.app-window .living-room .room-hud{padding:12px 16px;align-items:center;position:relative;z-index:2}
+.app-window .living-room .room-world{width:100%;height:100%;min-width:0;aspect-ratio:auto;margin:0;align-self:stretch}
+.app-window .living-room .room-art{display:block;width:100%;height:100%;filter:none}
+.app-window .living-room .room-clock{position:static;left:auto;top:auto;padding-right:168px;font-size:12px;align-self:flex-start;margin-top:9px}
+.app-window .living-room .room-weather{top:43px!important;right:202px!important;font:10px/1.3 monospace;opacity:.8;max-width:38%}
+.app-window.room-shell .mode-switch{top:30px;left:210px;font:9px var(--pixel-font);padding:8px 10px;box-shadow:2px 2px #71644930}
+.app-window .living-room .room-dock{padding:9px 16px;gap:14px;align-items:center}
+.app-window .living-room .room-dock button{padding:11px 17px;box-shadow:3px 3px #66583e2b;border:1px solid #97866a;font-size:10px}
+.app-window .living-room .room-dock label{min-width:160px;font-size:8px;letter-spacing:1px}
+.app-window .living-room .room-dock select{font:12px monospace;letter-spacing:0;padding:7px 0}
+.app-window .living-room .pip-bubble{font:12px/1.6 monospace;border:2px solid #927d59;box-shadow:3px 3px #40352224;max-width:205px;padding:10px 13px}
+.app-window .living-room .room-object:after{content:"";position:absolute;right:7px;bottom:7px;width:4px;height:4px;background:#e9d7a2;opacity:.5;box-shadow:1px 1px #655e44}
+.app-window .living-room .room-object:hover:after,.app-window .living-room .room-object:focus-visible:after{width:6px;height:6px;opacity:1}
+.app-window .living-room .room-object:hover,.app-window .living-room .room-object:focus-visible{box-shadow:inset 0 0 0 2px #e7d7a270;background:#eee1b10b}
+.ai-sort-button{margin-bottom:14px;min-height:40px;white-space:normal}.collapsed-tidy.tidy-actions{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))!important;width:min(650px,100%)!important}.room-shell .sheet .help-box{line-height:1.7;margin-bottom:18px}.room-shell .sheet .field{margin-top:14px}
+@media(max-width:700px){.app-window .living-room{padding:0 6px;grid-template-rows:88px minmax(260px,1fr) 94px;overflow:auto}.app-window.room-shell .mode-switch{top:55px;left:22px}.app-window .living-room .room-clock{padding-right:116px;font-size:10px}.app-window .living-room .room-weather{top:61px!important;right:22px!important;max-width:54%;font-size:9px}.app-window .living-room .room-dock{flex-wrap:wrap;gap:6px}.app-window .living-room .room-dock>div{width:auto}.app-window .living-room .room-dock label{min-width:130px}.app-window .living-room .pip-bubble{max-width:160px;font-size:10px}}

@@ -1,0 +1,17 @@
+.pip-chat { width:min(580px,calc(100vw - 28px)); }
+.pip-chat-welcome {display:flex;align-items:center;gap:16px;padding:8px 0 14px;border-bottom:2px dashed #97866a66}
+.pip-chat-welcome p {line-height:1.7;max-width:330px}
+.pip-chat-tools {display:flex;justify-content:space-between;gap:12px;margin:12px 0}
+.pip-chat-connection {padding:0 12px 12px;border:1px solid #97866a66}
+.pip-chat-log {max-height:260px;overflow-y:auto;overscroll-behavior:contain;margin:16px 0;scrollbar-width:thin}
+.pip-message {margin:10px 24px 10px 0;padding:12px 14px;background:#97866a18;border:1px solid #97866a66;box-shadow:3px 3px #66583e18}
+.pip-message.user {margin:10px 0 10px 24px;background:#81927320}
+.pip-message small {font-family:var(--pixel-font);font-size:10px;opacity:.7}
+.pip-message p {white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.7;margin:6px 0 0}
+.pip-chat-prompts {display:flex;flex-wrap:wrap;gap:8px}
+.pip-chat-prompts button {font:inherit;font-size:12px;border:1px solid #97866a66;background:transparent;color:inherit;padding:8px 10px;text-align:left}
+.pip-thinking {font:12px var(--pixel-font);padding:12px}
+.pip-chat .sheet-footer {align-items:center;gap:12px;flex-wrap:wrap}
+.pip-chat .sheet-footer small {flex:1;min-width:160px;line-height:1.5;opacity:.7}
+.pip-chat textarea {resize:vertical;min-height:70px;max-height:180px}
+.pip-talk {font:9px var(--pixel-font);border:1px solid #97866a;background:#eee1c1;color:#514b3d;padding:6px 8px;white-space:nowrap;cursor:pointer;margin-top:4px;box-shadow:2px 2px #40352224}

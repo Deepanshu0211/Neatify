@@ -62,8 +62,14 @@ import { loadPreferences, rulesFor } from "./lib/preferences";
 import "@fontsource/silkscreen/400.css";
 import "./App.css";
 import LivingRoom from "./components/LivingRoom";
+import AiSort, { AiRules } from "./components/AiSort";
+import FocusPanel from "./components/FocusPanel";
+import WorldRuntime from "./components/WorldRuntime";
+import {playCue} from "./lib/audio";
+import {useWorld} from "./lib/world";
 import { Opening, ModeChooser, AppMode } from "./components/Welcome";
 import "./components/RoomPolish.css";
+import "./components/RoomCraft.css";
 
 const phaseCopy = {
   night: { label: "Night mode", greeting: "A quiet night for a tidy desk" },
@@ -77,6 +83,11 @@ const phaseCopy = {
 } as const;
 
 export default function App() {
+  const world=useWorld();
+  const [aiSort, setAiSort] = useState(false);
+  const [focusPanel, setFocusPanel] = useState(false);
+  const aiSortRef = useRef(false);
+  aiSortRef.current = aiSort;
   const [mode, setMode] = useState<AppMode | null>(() => {
     const saved = localStorage.getItem("neatify-app-mode");
     return saved === "room" || saved === "classic" ? saved : null;
@@ -135,6 +146,7 @@ export default function App() {
       files: Move[];
       path: string;
       method: string;
+      rules?: AiRules;
     } | null>(null),
     [previewLoading, setPreviewLoading] = useState(false),
     [undo, setUndo] = useState<{ path: string; id?: string } | null>(null);
@@ -144,7 +156,6 @@ export default function App() {
   const busyRef = useRef(false),
     schedulesRef = useRef(schedules),
     previewRef = useRef(preview);
-  const audioRef = useRef<AudioContext | null>(null);
   previewRef.current = preview;
   const ambient = useAmbientState();
   const timeCopy = phaseCopy[ambient.phase];
@@ -185,27 +196,9 @@ export default function App() {
   }, []);
   const playSound = useCallback(
     (kind: "tap" | "success" | "error") => {
-      if (!prefs.sound || typeof window === "undefined") return;
-      const AudioContextConstructor = window.AudioContext;
-      if (!AudioContextConstructor) return;
-      const audio =
-        audioRef.current || (audioRef.current = new AudioContextConstructor());
-      void audio.resume();
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      const frequencies = { tap: 520, success: 740, error: 180 };
-      const duration = kind === "tap" ? 0.08 : 0.16;
-      const now = audio.currentTime;
-      oscillator.type = "square";
-      oscillator.frequency.setValueAtTime(frequencies[kind], now);
-      gain.gain.setValueAtTime(0.0001, now);
-      gain.gain.exponentialRampToValueAtTime(0.035, now + 0.01);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-      oscillator.connect(gain).connect(audio.destination);
-      oscillator.start(now);
-      oscillator.stop(now + duration);
+      playCue(kind);
     },
-    [prefs.sound],
+    [],
   );
   useEffect(() => {
     void refresh();
@@ -271,7 +264,7 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [done]);
   const run = useCallback(
-    async (path: string, style: string, task?: Schedule, expected?: Move[]) => {
+    async (path: string, style: string, task?: Schedule, expected?: Move[], reviewedRules?: AiRules) => {
       if (busyRef.current) return;
       busyRef.current = true;
       setBusy(true);
@@ -284,7 +277,7 @@ export default function App() {
         const outcome = await command<Outcome>("organize_files", {
           path,
           method: style,
-          rules,
+          rules: reviewedRules || rules,
           sources: task ? null : sources,
           expected: expected || null,
         });
@@ -323,7 +316,7 @@ export default function App() {
   useEffect(() => {
     if (!desktop) return;
     const timer = setInterval(() => {
-      if (busyRef.current || previewRef.current) return;
+      if (busyRef.current || previewRef.current || aiSortRef.current) return;
       const task = schedulesRef.current.find(
         (s) => s.enabled && new Date(s.nextRun).getTime() <= Date.now(),
       );
@@ -363,7 +356,7 @@ export default function App() {
     );
     const drag = getCurrentWindow().onDragDropEvent((e) => {
       setDragging(e.payload.type === "enter" || e.payload.type === "over");
-      if (e.payload.type === "drop" && !busyRef.current && !previewRef.current)
+      if (e.payload.type === "drop" && !busyRef.current && !previewRef.current && !aiSortRef.current)
         void command<{ folder: string; sources: string[] | null }>(
           "resolve_drop",
           { paths: e.payload.paths },
@@ -389,7 +382,7 @@ export default function App() {
       baseline: Set<string> | null = null,
       previous = new Map<string, string>();
     const tick = async () => {
-      if (checking || busyRef.current || previewRef.current) return;
+      if (checking || busyRef.current || previewRef.current || aiSortRef.current) return;
       checking = true;
       try {
         const items = await command<Move[]>("get_organization_plan", {
@@ -512,7 +505,8 @@ export default function App() {
   }
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || settings || preview || undo) return;
+      if (document.querySelector('[role="dialog"]')) return;
+      if (!(e.ctrlKey || e.metaKey) || settings || preview || undo || aiSort) return;
       if (e.key.toLowerCase() === "o" && !busy) {
         e.preventDefault();
         void chooseFolder();
@@ -563,7 +557,7 @@ export default function App() {
     playSound("tap");
   }
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={world.motion === "off" ? "always" : "user"}>
       <div
         className={`app-window ${mode === "room" ? `room-shell ${roomPanel ? "" : "room-closed"}` : "classic-shell"} ${dark ? "dark" : ""} ${sidebar ? "" : "sidebar-collapsed"} ${inspector ? "" : "inspector-collapsed"} accent-${prefs.accent} time-${ambient.phase}`}
         data-phase={ambient.phase}
@@ -579,9 +573,12 @@ export default function App() {
             },
           }}
         />
-        {/* <div className="window-drag-region" data-tauri-drag-region /> */}
+        <div className="window-drag-region" data-tauri-drag-region aria-hidden="true" />
         <WindowControls />
-        {!opening && mode === "room" && <LivingRoom ambient={ambient} busy={busy} done={done} count={files.length}
+        <WorldRuntime/>
+        {!opening && <button className="focus-launch" onClick={()=>setFocusPanel(true)}>◷ Focus corner</button>}
+        {focusPanel && <FocusPanel onClose={()=>setFocusPanel(false)}/>}
+        {!opening && mode === "room" && <LivingRoom paused={!!roomPanel||settings||focusPanel||!!preview||aiSort} ambient={ambient} busy={busy} done={done} count={files.length}
           onOpen={(target) => { setPage(target); setRoomPanel(true); }}
           onFolder={() => void chooseFolder()} onSettings={() => setSettings(true)} />}
         <button className="mode-switch" disabled={busy || opening || !mode} onClick={() => chooseMode(mode === "room" ? "classic" : "room")}>{mode === "room" ? "▤ Classic mode" : "⌂ Room mode"}</button>
@@ -660,13 +657,7 @@ export default function App() {
                 onInteract={interactWithMascot}
               />
             </div>
-            <button
-              className="nav-item settings-nav"
-              onClick={() => setSettings(true)}
-            >
-              <Settings2 size={18} />
-              Settings
-            </button>
+      
 
             <div
               className="sidebar-resize"
@@ -945,6 +936,7 @@ export default function App() {
                         </div>
                       )}
                       <span className="inspector-label">ORGANIZE BY</span>
+                      <button className="secondary ai-sort-button" disabled={busy || scan || !folder || !files.length} onClick={() => setAiSort(true)}><Sparkles size={15}/> AI folder suggestions</button>
                       <div className="sort-options">
                         {[
                           {
@@ -1044,6 +1036,7 @@ export default function App() {
                   </div>
                   {!inspector && folder && files.length > 0 && (
                     <div className="collapsed-tidy tidy-actions">
+                      <button className="secondary" disabled={busy || scan} onClick={() => setAiSort(true)}><Sparkles size={15}/> AI suggestions</button>
                       <button
                         className="primary organize-now"
                         disabled={busy || scan || previewLoading}
@@ -1120,6 +1113,7 @@ export default function App() {
           <span>{stats.organized.toLocaleString()} files organized</span>
         </footer> */}
         <AnimatePresence>
+          {aiSort && <AiSort path={folder} sources={sources} rules={rules} onClose={() => setAiSort(false)} onPlan={result => { setAiSort(false); setPreview({files:result.files, path:folder, method:"category", rules:result.rules}); }}/>} 
           {!opening && !mode && <ModeChooser onChoose={chooseMode} />}
           {settings && (
             <PreferencesPanel
@@ -1173,6 +1167,7 @@ export default function App() {
                       reviewed.method,
                       undefined,
                       reviewed.files,
+                      reviewed.rules,
                     );
                   }}
                 >

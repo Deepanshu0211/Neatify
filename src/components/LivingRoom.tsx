@@ -3,6 +3,10 @@ import { motion, useReducedMotion } from "framer-motion";
 import type { AmbientState } from "../lib/useAmbientState";
 import NeatifyMascot from "./NeatifyMascot";
 import Sheet from "./Sheet";
+import PipChat from "./PipChat";
+import {useBehavior} from "../lib/useBehavior";
+import {useWorld} from "../lib/world";
+import {useFocus} from "../lib/focus";
 import "./LivingRoom.css";
 
 const lessons = [
@@ -11,19 +15,23 @@ const lessons = [
   ["Leave a note for later", "The wall calendar opens routines. Schedule a tidy while Neatify is running; the books above the desk hold your activity journal.", "calendar"],
   ["The little drawers", "Open the drawers for sorting rules, sound, and other preferences. Classic mode is always available at the top of the app.", "drawers"],
   ["Make it comfortable", "Click the lamp to turn its light on or off. Water Fern on the left, or click the tea mug to give Pip a break.", "lamp"],
-  ["Meet Pip", "Click Pip for a head pat. He wanders when you’re idle and carries files while you organize. He has opinions about tea.", "pip"],
+  ["Meet Pip", "Click Pip for a head pat, or Talk to Pip for an AI conversation. Add your provider key in Settings. He has opinions about tea.", "pip"],
   ["A window on your day", "The clock follows your device. Weather updates every 15 minutes when location and internet are available. If it cannot connect, we’ll say so.", ""],
   ["Your own corner", "Choose Woodland, Rose, or Seaside below. Your choice is saved. Replay this tour any time using Room guide.", ""],
 ];
 
-export default function LivingRoom({ ambient, busy, done, count, onOpen, onFolder, onSettings }: {
+export default function LivingRoom({ ambient, busy, done, count, onOpen, onFolder, onSettings, paused=false }: {
   ambient: AmbientState; busy: boolean; done: boolean; count: number;
   onOpen: (page: string) => void; onFolder: () => void; onSettings: () => void;
+  paused?:boolean;
 }) {
   const reduced = useReducedMotion();
+  const [chat, setChat] = useState(false);
   const [theme, setTheme] = useState(() => localStorage.getItem("neatify-room") || "woodland");
   const [lamp, setLamp] = useState(() => localStorage.getItem("neatify-room-lamp") !== "off");
   const [tour, setTour] = useState<number | null>(() => localStorage.getItem("neatify-room-tour") === "done" ? null : 0);
+  const world=useWorld(),focus=useFocus();
+  const behavior=useBehavior(theme==="woodland"?"forest":theme==="ocean"?"rain":"bedroom",focus.running&&focus.phase==="focus",busy||chat||tour!==null||paused);
   useEffect(() => { localStorage.setItem("neatify-room-lamp", lamp ? "on" : "off"); }, [lamp]);
   function closeTour() { localStorage.setItem("neatify-room-tour", "done"); setTour(null); }
   const [position, setPosition] = useState(56);
@@ -45,29 +53,33 @@ export default function LivingRoom({ ambient, busy, done, count, onOpen, onFolde
     const timer = setTimeout(() => setMood("idle"), 7000);
     return () => clearTimeout(timer);
   }, [mood]);
-  const [speech, setSpeech] = useState("Hi, I’m Pip. A home for every file. A little tea for me.");
-  const [pets, setPets] = useState(0);
+  const [speech, setSpeech] = useState(()=>ambient.hour<6||ambient.hour>=21?"A quiet corner for a late night. I’ll keep the kettle warm.":ambient.hour<12?"Morning! A fresh page, a little tea. What shall we make room for?":"Welcome back. One small thing at a time. I’m right here.");
+  const [pets, setPets] = useState(-1);
   const [watered, setWatered] = useState(false);
   useEffect(() => { localStorage.setItem("neatify-room", theme); }, [theme]);
   useEffect(() => {
-    if (busy || reduced || tour !== null) return;
-    const timer = setInterval(() => walkTo(position > 55 ? 37 : 68), 14000);
-    return () => clearInterval(timer);
-  }, [busy, reduced, tour, position]);
+    if(behavior==="walk") walkTo(34+Math.random()*34);
+  }, [behavior]);
   const night = ["night", "dusk", "dawn"].includes(ambient.phase);
   function pet() {
-    setPets(n => n + 1); setMood("happy");
-    setSpeech(["Oh! A head pat. This is excellent management.", "I collect tidy folders and compliments. Mostly compliments.", "You + me + a slightly less chaotic Downloads folder."][pets % 3]);
+    const lines=["Oh! A head pat. This is excellent management.","I collect tidy folders and compliments. Mostly compliments.","You + me + a slightly less chaotic Downloads folder.","Fern saw that. Now she wants a head pat too.","A little kindness. Better than a second biscuit. Almost."];
+    const next=(pets+1+Math.floor(Math.random()*(lines.length-1)))%lines.length;
+    setPets(next);setMood("happy");setSpeech(lines[next]);
   }
   return <section className={`living-room room-${theme} phase-${ambient.phase} ${night ? "room-after-dark" : ""} ${lamp ? "lamp-on" : ""} tour-${tour === null ? "none" : lessons[tour][2]}`} aria-label="Your interactive pixel room">
     <div className="room-weather" title={ambient.weatherUpdated ? `Last checked ${new Date(ambient.weatherUpdated).toLocaleTimeString()}. Weather supplied by Open-Meteo.` : "Weather requires location permission and an internet connection."}>{ambient.weatherStatus === "live" ? `${ambient.temperature}°C · ${ambient.weather.split("_").join(" ")}` : ambient.weatherStatus === "loading" ? "Checking the weather…" : "Weather unavailable · time stays synced"}</div>
-    <header className="room-hud"><div><span className="room-wordmark">neatify<span>✦</span></span><small>A LITTLE SPACE OF YOUR OWN</small></div><div className="room-clock"><span className="live-dot" />{new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}<small>{ambient.phase} · local time</small></div></header>
+    <header className="room-hud"><div><span className="room-wordmark">neatify</span></div><div className="room-clock">{new Date().toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"})}</div></header>
     <div className="room-world">
-      <svg className="room-art" viewBox="0 0 960 600" shapeRendering="crispEdges" aria-hidden="true">
+      <svg className="room-art" viewBox="0 0 960 600" preserveAspectRatio="none" shapeRendering="crispEdges" aria-hidden="true">
         <defs><pattern id="living-wall" width="24" height="24" patternUnits="userSpaceOnUse"><rect width="24" height="24" fill="var(--room-wall)"/><path d="M11 4h2v2h-2M11 18h2v2h-2" fill="var(--room-dots)"/></pattern><pattern id="living-floor" width="120" height="36" patternUnits="userSpaceOnUse"><rect width="120" height="36" fill="var(--room-floor)"/><path d="M0 0h120M0 1v35M59 18h32" stroke="var(--room-wood)" opacity=".45"/></pattern></defs>
         <path d="M40 40H920V410H40Z" fill="url(#living-wall)"/><path d="M40 410H920V568H40Z" fill="url(#living-floor)"/>
         <path d="M28 32H932V44H28M28 44H40V568H28M920 44H932V568H920M28 568H932V580H28M40 401H920V414H40" fill="var(--room-outline)"/>
         <path d="M46 46H914V54H46" fill="var(--room-highlight)" opacity=".5"/>
+        <g opacity=".16" fill="var(--room-outline)">
+          <path d="M392 482h30v10h-30m348-10h55v10h-55M800 452h85v8h-85M142 475h65v6h-65"/>
+          {Array.from({length:24},(_,i)=><path key={i} d={`M${55+(i*137)%820} ${425+Math.floor(i/6)*35}h${12+i%4*5}v2h-${12+i%4*5}z`}/>)}
+        </g>
+        <path d="M119 313h206l-53 87H62z" fill="#efdfa0" opacity={night ? .025 : .12}/>
         <rect x="105" y="100" width="240" height="214" fill="var(--room-outline)"/><rect x="117" y="112" width="216" height="184" fill={night ? "#283c5c" : "#9fc7be"}/>
         {night ? <g fill="#eee0aa"><path d="M280 136h20v20h-20zM286 130h14v8h-14z"/>{[0,1,2,3,4,5].map(i => <rect className="room-star" key={i} x={132+i*31} y={129+(i%3)*22} width="3" height="3" style={{animationDelay:`${i}s`}}/>)}</g> : <rect x="278" y="133" width="27" height="27" fill="#ffe5a0"/>}
         <g className="room-cloud" fill="#dce2cf" opacity=".65"><path d="M144 155h52v10h-68v-5h16zM247 180h45v9h-56v-5h11z"/></g>
@@ -86,6 +98,7 @@ export default function LivingRoom({ ambient, busy, done, count, onOpen, onFolde
         <rect x="763" y="105" width="91" height="105" fill="var(--room-wood)"/><rect x="770" y="112" width="77" height="91" fill="#f0dfb4"/><path d="M779 131h59v5h-59M784 151h9v9h-9m17-9h9v9h-9m17-9h9v9h-9m-43 19h9v9h-9m17-9h9v9h-9m17-9h9v9h-9" fill="#b9876b"/>
         <path d="M375 349H802v19H375M391 368h17v122h-17M770 368h17v122h-17" fill="var(--room-wood)"/><path d="M375 345H802v7H375" fill="var(--room-highlight)"/>
         <rect x="472" y="238" width="171" height="100" fill="var(--room-outline)"/><rect x="481" y="247" width="153" height="77" fill="#344f4d"/>
+        <g><path d="M381 337h29v5h-29m3-7h28v3h-28" fill="#e2d4af"/><path d="M749 324h13v21h-13" fill="#ad8461"/><path d="M752 311h2v17h-2m5-20h2v18h-2" fill="#56664e"/><path d="M612 309h15v13h-15" fill="#d4c083"/><path d="M615 313h9v2h-9" fill="#95875a"/></g>
         <g fill="#a9c2a0"><path d="M496 264h21v6h-21M496 277h112v3H496M496 287h81v3h-81M496 297h95v3h-95"/><rect className="monitor-cursor" x="579" y="296" width="5" height="6"/></g>
         <path d="M545 338h25v7h-25M525 343h66v5h-66M493 352h132v5H493" fill="var(--room-outline)"/>
         <path d="M697 274h7v66h-7M679 339h45v6h-45M681 251h38v8h8v24h-54v-24h8" fill="var(--room-leaf)"/>
@@ -106,16 +119,18 @@ export default function LivingRoom({ ambient, busy, done, count, onOpen, onFolde
       <button className="room-object object-lamp" onClick={() => {setLamp(!lamp); setSpeech(lamp ? "Moonlight it is. Very cinematic." : "A little glow makes everything feel like home.");}} aria-label={lamp ? "Turn lamp off" : "Turn lamp on"}><span>{lamp ? "Lights off" : "Lights on"}</span></button>
       <button className="room-object object-plant" onClick={() => {setWatered(!watered); setSpeech(watered ? "Let’s let the roots breathe for a bit." : "One sip for Fern. Look at that little overachiever grow.");}} aria-label="Water the plant"><span>{watered ? "Happy plant ♡" : "Water Fern"}</span></button>
       <button className="room-object object-tea" onClick={() => {setMood("sleepy"); setSpeech("Tea break. The files can wait one tiny minute."); setPosition(43);}} aria-label="Give Pip a tea break"><span>Tea with Pip</span></button>
-      <motion.div className={`room-pip ${walking ? "pip-walking" : ""} ${direction < 0 ? "pip-left" : ""}`} animate={{left: `${busy ? 59 : position}%`}} transition={{duration: reduced ? 0 : 3, ease:"linear"}}>
+      <motion.div className={`room-pip behavior-${behavior||"rest"} outfit-${world.outfit} ${walking ? "pip-walking" : ""} ${direction < 0 ? "pip-left" : ""}`} animate={{left: `${busy ? 59 : position}%`}} transition={{duration: reduced||world.motion==="off" ? 0 : 3, ease:"linear"}}>
         <div className="pip-bubble" role="status">{busy ? "Coming through! Important little files on board." : done ? "Ta-da! Every file has a home. I deserve a biscuit." : speech}</div>
-        <button className="pip-pet" onClick={pet} aria-label="Pet Pip"><div className="pip-body"><NeatifyMascot size={100} state={busy ? "carrying" : done ? "celebrating" : walking ? "walking" : mood} /><i className="pip-foot foot-left"/><i className="pip-foot foot-right"/></div><span>{mood === "happy" ? "♥" : "Pip"}</span></button>
+        <button className="pip-pet" onClick={pet} aria-label="Pet Pip"><div className="pip-body"><NeatifyMascot size={100} state={busy ? "carrying" : done ? "celebrating" : walking ? "walking" : focus.running && focus.phase === "focus" ? "working" : behavior === "sleepy" ? "sleepy" : behavior === "read" ? "sitting" : behavior === "look" ? "curious" : behavior === "wave" ? "happy" : mood} /><i className="pip-foot foot-left"/><i className="pip-foot foot-right"/></div><span>{mood === "happy" ? "♥" : "Pip"}</span></button>
+        <button className="pip-talk" onClick={() => {setChat(true); setWalking(false);}} aria-label="Chat with Pip">Talk to Pip ↗</button>
       </motion.div>
-      {watered && <span className="plant-heart">♡</span>}
+      {watered && <span className="plant-heart">yayy</span>}
     </div>
-    <footer className="room-dock"><div><strong>Stay a little. Tidy a little.</strong><small><button className="room-guide-link" onClick={() => setTour(0)}>Room guide ↗</button></small></div><button onClick={onFolder}>＋ Bring a folder</button><label>ROOM<select aria-label="Room theme" value={theme} onChange={e => setTheme(e.target.value)}><option value="woodland">Woodland studio</option><option value="rose">Rose atelier</option><option value="ocean">Seaside hideaway</option></select></label></footer>
+    <footer className="room-dock"><div><small><button className="room-guide-link" onClick={() => setTour(0)}>Room guide ↗</button></small></div><button onClick={onFolder}>＋ Bring a folder</button><label>ROOM<select aria-label="Room theme" value={theme} onChange={e => setTheme(e.target.value)}><option value="woodland">Woodland studio</option><option value="rose">Rose atelier</option><option value="ocean">Seaside hideaway</option></select></label></footer>
     {tour !== null && <Sheet className="room-tour" title={lessons[tour][0]} subtitle={`Pip’s field notes · ${tour + 1} of ${lessons.length}`} onClose={closeTour}>
       <p>{lessons[tour][1]}</p><div className="tour-dots" aria-label={`Step ${tour + 1} of ${lessons.length}`}>{lessons.map((_, i) => <span key={i} className={i === tour ? "active" : ""}/>)}</div>
       <footer className="sheet-footer"><button className="text-button" onClick={closeTour}>Explore on my own</button>{tour > 0 && <button className="secondary" onClick={() => setTour(tour - 1)}>Back</button>}<button className="primary" onClick={() => tour === lessons.length - 1 ? closeTour() : setTour(tour + 1)}>{tour === lessons.length - 1 ? "Let me in" : "Next →"}</button></footer>
     </Sheet>}
+    {chat && <PipChat onClose={() => setChat(false)}/>}
   </section>;
 }

@@ -13,10 +13,10 @@ export default function WindowControls() {
         <img src="/icons/minimise.png" alt="" aria-hidden="true" />
       </button>
       <button
-        disabled
+        disabled={!tauri}
         className="window-control maximize-control"
         aria-label="Maximize window"
-        title="Window size is locked"
+        title="Maximize or restore window"
         onClick={() => getCurrentWindow().toggleMaximize()}
       >
         <img src="/icons/max.png" alt="" aria-hidden="true" />

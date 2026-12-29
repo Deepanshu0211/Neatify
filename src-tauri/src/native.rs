@@ -32,6 +32,19 @@ fn show(app: &tauri::AppHandle) {
         let _ = w.set_focus();
     }
 }
+#[tauri::command]
+pub fn open_focus_window(app:tauri::AppHandle)->Result<(),String>{
+    if let Some(window)=app.get_webview_window("focus") {window.show().map_err(|e|e.to_string())?;window.set_focus().map_err(|e|e.to_string())?;return Ok(());}
+    tauri::WebviewWindowBuilder::new(&app,"focus",tauri::WebviewUrl::App("index.html?mini=1".into()))
+        .title("Neatify · Focus corner").inner_size(400.0,580.0).min_inner_size(320.0,480.0)
+        .always_on_top(true).decorations(true).resizable(true).center().build().map_err(|e|e.to_string())?;
+    Ok(())
+}
+#[tauri::command]
+pub fn save_setup_image(path:String,bytes:Vec<u8>)->Result<(),String>{
+    if bytes.len()>10_000_000||!bytes.starts_with(&[137,80,78,71,13,10,26,10])||!path.to_lowercase().ends_with(".png") {return Err("Choose a PNG filename for the setup image.".into());}
+    std::fs::write(path,bytes).map_err(|_| "Could not save the image. Choose another location.".into())
+}
 pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let enabled = std::fs::read_to_string(app.path().app_data_dir()?.join("tray-preference.json"))
         .unwrap_or_default()
@@ -85,6 +98,7 @@ pub fn setup(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 pub fn window_event(window: &tauri::Window, event: &tauri::WindowEvent) {
+    if window.label() != "main" {return;}
     let app = window.app_handle();
     let enabled = app.state::<NativeState>().tray.load(Ordering::Relaxed);
     match event {

@@ -3,6 +3,8 @@
     windows_subsystem = "windows"
 )]
 mod categories;
+mod ai_chat;
+mod ai_provider;
 mod engine;
 mod native;
 use discord_rich_presence::{activity, DiscordIpc, DiscordIpcClient};
@@ -52,6 +54,8 @@ fn main() {
         .manage(Presence(Mutex::new(None)))
         .invoke_handler(tauri::generate_handler![
             engine::organize_files,
+            engine::suggest_ai_plan,
+            ai_chat::chat_with_pip,
             engine::get_organization_plan,
             engine::cancel_organize,
             engine::undo_organization,
@@ -60,6 +64,8 @@ fn main() {
             engine::export_activity,
             engine::resolve_drop,
             native::set_tray_preference,
+            native::open_focus_window,
+            native::save_setup_image,
             set_discord_presence
         ])
         .setup(native::setup)

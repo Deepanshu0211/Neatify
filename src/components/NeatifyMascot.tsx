@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useReducedMotion } from "framer-motion";
+import {useWorld} from "../lib/world";
 
 export type MascotState =
   | "idle"
@@ -19,7 +20,7 @@ export type MascotState =
   | "sleeping"
   | "empty";
 const aliases: Partial<Record<MascotState, string>> = {
-  walking: "carrying",
+  walking: "idle",
   success: "celebrating",
   error: "confused",
   sleeping: "sleepy",
@@ -41,21 +42,23 @@ export default function NeatifyMascot({
   onInteract?: () => void;
 }) {
   const reduceMotion = useReducedMotion();
+  const world=useWorld();
   const [blinking, setBlinking] = useState(false);
   useEffect(() => {
     setBlinking(false);
-    if (reduceMotion || portrait || !["idle", "sitting"].includes(state))
+    if (reduceMotion || world.motion === "off" || portrait || !["idle", "sitting"].includes(state))
       return;
     let closeEyes: ReturnType<typeof setTimeout> | undefined;
-    const timer = setInterval(() => {
-      setBlinking(true);
-      closeEyes = setTimeout(() => setBlinking(false), 140);
-    }, 1500);
+    let timer:ReturnType<typeof setTimeout>;
+    function schedule(){clearTimeout(timer);if(!document.hidden&&document.hasFocus())timer=setTimeout(()=>{setBlinking(true);closeEyes=setTimeout(()=>{setBlinking(false);schedule();},120+Math.random()*60);},2500+Math.random()*5000);}
+    function visibility(){clearTimeout(closeEyes);setBlinking(false);schedule();}
+    schedule();document.addEventListener("visibilitychange",visibility);window.addEventListener("focus",visibility);window.addEventListener("blur",visibility);
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
       clearTimeout(closeEyes);
+      document.removeEventListener("visibilitychange",visibility);window.removeEventListener("focus",visibility);window.removeEventListener("blur",visibility);
     };
-  }, [state, portrait, reduceMotion]);
+  }, [state, portrait, reduceMotion,world.motion]);
   const iconSize = [16, 24, 32, 48, 64, 128, 256].find((n) => n >= size) ?? 256;
   const expression = aliases[state] ?? state;
   const src = portrait
@@ -67,7 +70,8 @@ export default function NeatifyMascot({
     <img
       src={src}
       alt={decorative ? "" : `Neatify woodland companion, ${state}`}
-      aria-hidden={decorative || undefined}
+      aria-hidden={!onInteract && decorative || undefined}
+      aria-label={onInteract ? "Say hello to Pip" : undefined}
       draggable={false}
       role={onInteract ? "button" : undefined}
       tabIndex={onInteract ? 0 : undefined}

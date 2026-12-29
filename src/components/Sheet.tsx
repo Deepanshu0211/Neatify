@@ -24,6 +24,8 @@ export default function Sheet({
     const previous = document.activeElement as HTMLElement;
     ref.current?.focus();
     const handle = (event: KeyboardEvent) => {
+      const dialogs = document.querySelectorAll('[role="dialog"]');
+      if (dialogs[dialogs.length - 1] !== ref.current) return;
       if (event.key === "Escape") {
         event.preventDefault();
         closeRef.current();
@@ -31,9 +33,9 @@ export default function Sheet({
       if (event.key !== "Tab") return;
       const elements = Array.from(
         ref.current?.querySelectorAll<HTMLElement>(
-          'button:not(:disabled), input, select, a[href], [tabindex="0"]',
+          'button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled), summary, a[href], [tabindex="0"]',
         ) || [],
-      );
+      ).filter(element => element.getClientRects().length > 0 && !element.closest('[inert]'));
       const first = elements[0],
         last = elements[elements.length - 1];
       if (
